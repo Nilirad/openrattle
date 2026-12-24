@@ -1,0 +1,19 @@
+# Copyright 2026 Open Rattle contributors
+# SPDX-License-Identifier: Apache-2.0
+
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+
+# The default build proves this target and its dependencies.
+rattle_binary(
+    name = "__PROJECT_NAME__",
+    deps = ["@rattle//library/std"],
+)
+
+# --unproved builds this target. Keep "manual" so //... proof builds do not
+# select it by accident.
+rattle_binary(
+    name = "__PROJECT_NAME__.unproved",
+    proved = False,
+    tags = ["manual"],
+    deps = ["@rattle//library/std"],
+)
