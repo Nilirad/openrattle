@@ -1,0 +1,4 @@
+/.rattle/
+/bazel-*
+/target/
+/user.bazelrc

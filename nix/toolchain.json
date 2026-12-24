@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "archive_sha256": "3f446f85ca12807e4eb5b19d6aef2f41af6b1d4f9c6b05bb794e06e80c4ab341",
+    "commit": "c785a798d32ada71394b3de6e2b3fac32261067a",
+    "id": 17821259883,
+    "name": "compiler",
+    "repository": "openrattleorg/rattle",
+    "run": 51708026154,
+    "source": "CI main compiler"
+  },
+  "compiler_key": "compiler-Linux-395a81d2e0f1b01e854f615c95011eb97d5b01a55558621827e198ac42915107",
+  "compiler_sha256": "b76cbf74e200c909e25ce674cff652a7ea1aded508e043583d83086f37f9f92c",
+  "schema": 1
+}
