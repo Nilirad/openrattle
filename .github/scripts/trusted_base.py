@@ -224,12 +224,12 @@ def unproved(base, head):
                                     soundness_text(os.environ.get("PR_BODY", ""))) else 0
 
 
-def other_runs(head):
+def other_runs(head, files=()):
     """1 when a run of another workflow holds the PR that $PR names, else 0."""
     if not os.environ.get("PR"):
         print("trusted-base: no pull request is named in $PR, so the runs of the other workflows were not read")
         return 0
-    code = red_runs.main([os.environ.get("GH_REPO", ""), head])
+    code = red_runs.main([os.environ.get("GH_REPO", ""), head], require_landing=red_runs.needs_landing(files))
     if code == 3:
         print("::error::Nothing is wrong here: other checks of this commit are still going, and this one waits for them (the "
               "lines above name them). There is nothing you have to do. It is started again by itself when they have ended.")
@@ -246,7 +246,8 @@ def main(argv, statuses=statuses_of, holds=review_holds, proofs=unproved, runs=o
     if argv[:1] == ["--paths"] or len(argv) != 2:
         return code
     head = commit(argv[1])
-    return max(code, holds(head), proofs(argv[0], head), runs(head))
+    files = changed_files(argv[0], head) or []
+    return max(code, holds(head), proofs(argv[0], head), runs(head, files))
 
 
 def judge(argv, statuses):

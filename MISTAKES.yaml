@@ -469,8 +469,8 @@ lessons:
     prevention: Read unresolved review threads by GraphQL and hold with a stated reason; also check that the fetched head equals the API head the checks belong to, and mark old hold comments cleared
     guards: [.github/scripts/test_automerge_gate.py threads and moved tests in the repo checks job]
   bot-merged-code-ci-ok-never-tested:
-    cause: antt/crates/ is ownerless, so the bot could merge Rust there once ci-ok passed, yet ci-ok only builds antt on macOS; its tests run in the landing gate, which stays advisory and is usually cancelled
-    prevention: Hold any antt code change until the landing gate itself passed on the head; when a gate joins ci-ok, drop the extra rule
+    cause: antt/crates/ is ownerless, so the bot could merge Rust there once ci-ok passed, yet ci-ok only builds antt on macOS; its tests run in the landing gate, which was advisory at the time and was usually cancelled
+    prevention: Hold any antt code change until the landing gate itself passed on the head; the gate now also blocks through trusted-base, and the bot keeps its direct untested rule
     guards: [.github/scripts/test_automerge_gate.py untested tests in the repo checks job]
   branch-check-cancelled-as-an-orphan:
     cause: check-branch.yml checks a branch before it has a pull request, and the sweep cancels runs on a branch without one after 30 minutes; the check takes about 50, so none of the first nine finished (23 Dec 2026). The workflow was added without reading the rules that cancel runs. The first fix named that one workflow, and hours later the sweep cancelled a build of the compiler (bootstrap.yml) on such a branch
@@ -646,7 +646,7 @@ lessons:
     guards: [stack/controls.py LIVE_CLIENT and LIVE_SERVER controls, stack/tls/src/connection_openssl.rs usable]
   long-job-holds-ci-slots:
     cause: The landing gate (70 minutes median, 98 at most) was a job of the test workflow, so it started on every push that touched antt, before the tests had passed, kept one of about 7 machines each and kept main's run open for over an hour; matrices started every part at once
-    prevention: A job limited above long_minutes lives in a workflow of kind long (landing.yml), which on a pull request is skipped with no machine until the sweep starts it, only after that commit's tests passed and at most long_jobs at a time while tests wait; the merge bot still requires the landing check to have passed for antt code, so a skipped one never merges; every matrix sets max-parallel to matrix_parallel
+    prevention: A job limited above long_minutes lives in a workflow of kind long (landing.yml), which on a pull request is skipped with no machine until the sweep starts it, only after that commit's tests passed and at most long_jobs at a time while tests wait; trusted-base and the merge bot require the landing check to have passed for antt code, so a skipped one never merges; every matrix sets max-parallel to matrix_parallel
     guards: [ci_slots.py check in the repo checks job, .github/scripts/test_ci_slots.py lane and budget tests and their planted bugs in ci_controls.py]
   main-red-read-cancelled-runs-as-green:
     cause: All main runs of antt.yml shared one concurrency group, so a newer pending run replaced an older one and most ended cancelled; main_red read five runs, skipped the cancelled ones and called main green when none was left, and it counted dispatch runs on other branches

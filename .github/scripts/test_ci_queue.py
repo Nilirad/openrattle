@@ -484,9 +484,9 @@ class Fetches(unittest.TestCase):
 
 
 class PassedBase(unittest.TestCase):
-    # The landing gate is advisory and red on main, so a run whose ci-ok
-    # passed still ends `failure`: the job decides, not the run.
-    JOBS = {1: [{"name": "ci-ok", "conclusion": "success"}, {"name": "landing", "conclusion": "failure"}],
+    # An advisory job can be red on main while ci-ok passed: the job decides, not the run.
+    JOBS = {1: [{"name": "ci-ok", "conclusion": "success"},
+                {"name": "release build (Windows arm64)", "conclusion": "failure"}],
             2: [{"name": "ci-ok", "conclusion": "failure"}]}
 
     def base(self, runs):

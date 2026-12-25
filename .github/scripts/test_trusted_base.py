@@ -130,7 +130,7 @@ class CoreSelfMerge(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()) as out:
                 return T.main(["HEAD", "HEAD"], statuses=lambda sha: statuses,
                               holds=lambda head: holds, proofs=lambda base, head: proofs,
-                              runs=lambda head: runs), out.getvalue()
+                              runs=lambda head, files: runs), out.getvalue()
         finally:
             T.changed_files, T.commit = saved[0]
             for k, v in (("PR_AUTHOR", saved[1]), ("PR_BODY", saved[2])):
@@ -202,10 +202,37 @@ class CoreSelfMerge(unittest.TestCase):
         for answer, code in ((0, 0), (1, 1), (2, 1), (3, 1)):
             with mock.patch.object(T.red_runs, "main", return_value=answer) as asked, \
                     mock.patch.dict(os.environ, PR="7", GH_REPO="o/r"), contextlib.redirect_stdout(io.StringIO()) as out:
-                self.assertEqual(T.other_runs("a" * 40), code)
-            asked.assert_called_once_with(["o/r", "a" * 40])
+                self.assertEqual(T.other_runs("a" * 40, ["antt/src/a.rs"]), code)
+            asked.assert_called_once_with(["o/r", "a" * 40], require_landing=True)
             # An author whose checks are only not ready yet reads that nothing is wrong.
             self.assertEqual("Nothing is wrong" in out.getvalue(), answer == 3)
+
+    def test_the_landing_gate_is_asked_by_the_other_runs_only_for_antt_code(self):
+        import contextlib, io
+        from unittest import mock
+        for files, needed in ((["antt/src/a.rs"], True), ([".github/workflows/landing.yml"], True),
+                              (["antt/docs/a.md"], False), (["stack/crypto/a.rs"], False)):
+            with mock.patch.object(T.red_runs, "main", return_value=0) as asked, \
+                    mock.patch.dict(os.environ, PR="7", GH_REPO="o/r"), contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(T.other_runs("a" * 40, files), 0)
+            asked.assert_called_once_with(["o/r", "a" * 40], require_landing=needed)
+
+    def test_the_other_runs_see_the_changed_files(self):
+        import contextlib, io
+        from unittest import mock
+        seen = []
+
+        def runs(head, files):
+            seen.append(files)
+            return 0
+
+        with mock.patch.object(T, "judge", return_value=0), \
+                mock.patch.object(T, "changed_files", return_value=["antt/src/a.rs"]), \
+                mock.patch.object(T, "commit", return_value="a" * 40), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(T.main(["HEAD", "HEAD"], statuses=lambda sha: [], holds=lambda head: 0,
+                                     proofs=lambda base, head: 0, runs=runs), 0)
+        self.assertEqual(seen, [["antt/src/a.rs"]])
 
     def test_the_workflow_may_read_the_proof_runs(self):
         text = (T.ROOT / ".github/workflows/trusted-base.yml").read_text()

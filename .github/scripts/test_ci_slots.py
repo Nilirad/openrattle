@@ -406,6 +406,13 @@ class Pump(unittest.TestCase):
         # Not without end.
         self.assertFalse(self.again("failure", 0, run_attempt=L["max_waits"]))
 
+    def test_a_skipped_landing_run_does_not_ask_trusted_base_again(self):
+        gate = dict(done(1, "failure", sha="a"), run_started_at=ago(60))
+        skipped = dict(done(2, "skipped", sha="a"), path=".github/workflows/landing.yml", updated_at=ago(30))
+        self.assertFalse(S.ask_again([pr(1, "a")], [gate], [skipped], lambda sha: 3, L))
+        passed = dict(done(2, "success", sha="a"), path=".github/workflows/landing.yml", updated_at=ago(30))
+        self.assertTrue(S.ask_again([pr(1, "a")], [gate], [passed], lambda sha: 0, L))
+
     def test_one_pass_of_the_pump_starts_trusted_base_again(self):
         gate = dict(done(1, "failure", sha="a"), run_started_at="2026-12-20T00:00:00Z")
         other = dict(done(2, "success", sha="a"), path=".github/workflows/x86-run.yml", updated_at="2026-12-20T01:00:00Z",
@@ -850,8 +857,8 @@ class Wiring(unittest.TestCase):
         self.assertIn(f"    if: {S.LANE_IF}\n", landing)
         self.assertEqual((KINDS["landing.yml"], S.LANE), ("long", "landing.yml"))
         self.assertNotIn("landing", S.job_blocks((WF / "antt.yml").read_text(encoding="utf-8")))
-        # Still not a job ci-ok waits for, and still what antt code needs to merge.
-        self.assertIn(G.LANDING, G.ADVISORY)
+        # Not a job ci-ok waits for: trusted-base holds it for antt code.
+        self.assertNotIn(G.LANDING, G.ADVISORY)
         self.assertTrue(G.untested([{"path": "antt/src/a.rs"}], [{"name": G.LANDING, "app": "github-actions", "conclusion": "skipped"}]))
 
     def test_the_sweep_pumps_and_watches_from_main(self):

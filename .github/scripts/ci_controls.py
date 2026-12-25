@@ -866,27 +866,50 @@ CONTROLS = [
      "test_land_pr.Landing.test_roles_are_read_from_main_and_not_from_the_pull_request",
      "test_roles_are_read_from_main_and_not_from_the_pull_request"),
     # The required check leaves the reviews out.
-    ("scripts/trusted_base.py", "max(code, holds(head), proofs(argv[0], head), runs(head))", "max(code, proofs(argv[0], head), runs(head))",
+    ("scripts/trusted_base.py", "max(code, holds(head), proofs(argv[0], head), runs(head, files))",
+     "max(code, proofs(argv[0], head), runs(head, files))",
      "test_trusted_base", "test_standing_request_fails_the_required_check"),
     # The required check leaves the proof runs out.
-    ("scripts/trusted_base.py", "max(code, holds(head), proofs(argv[0], head), runs(head))", "max(code, holds(head), runs(head))",
+    ("scripts/trusted_base.py", "max(code, holds(head), proofs(argv[0], head), runs(head, files))",
+     "max(code, holds(head), runs(head, files))",
      "test_trusted_base", "test_a_missing_proof_run_fails_the_required_check"),
     # The required check leaves the runs of the other workflows out.
-    ("scripts/trusted_base.py", "proofs(argv[0], head), runs(head))", "proofs(argv[0], head))",
-     "test_trusted_base", "test_a_red_run_of_another_workflow_fails_the_required_check"),
+    ("scripts/trusted_base.py", "proofs(argv[0], head), runs(head, files))", "proofs(argv[0], head))",
+     "test_trusted_base", ("test_a_red_run_of_another_workflow_fails_the_required_check",
+                           "test_the_other_runs_see_the_changed_files")),
+    # The required check reads the changed files but never asks for the landing gate.
+    ("scripts/trusted_base.py", "require_landing=red_runs.needs_landing(files)", "require_landing=False",
+     "test_trusted_base", ("test_the_other_runs_of_the_pull_request_in_the_environment_are_read",
+                           "test_the_landing_gate_is_asked_by_the_other_runs_only_for_antt_code")),
+    # The landing gate's name is put back among the advisory jobs.
+    ("scripts/red_runs.py", 'ADVISORY = {"release build (Windows x86-64)", "release build (Windows arm64)"}',
+     'ADVISORY = {"release build (Windows x86-64)", "release build (Windows arm64)", "devloop --landing (Linux x86-64)"}',
+     "test_red_runs", "test_the_landing_gate_is_required_for_antt_code"),
+    # A landing gate that was cancelled before a machine, or skipped, is taken for a pass.
+    ("scripts/red_runs.py", "            if said == NO_MACHINE:\n                said = GOING\n",
+     "            if False:\n                said = GOING\n",
+     "test_red_runs", "test_the_landing_gate_is_required_for_antt_code"),
+    # The landing gate is never required because its missing run is not a going gate.
+    ("scripts/red_runs.py", "    if require_landing:\n        last = list(newest_jobs(landing_runs, jobs_of))\n",
+     "    if False:\n        last = list(newest_jobs(landing_runs, jobs_of))\n",
+     "test_red_runs", "test_the_landing_gate_is_required_for_antt_code"),
     # A run that is still going passes for one that passed.
     ("scripts/red_runs.py", "return NO_MACHINE if waits_for_a_mac(job) else GOING", "return None",
-     "test_red_runs", ("test_a_run_that_is_still_going_is_waited_for", "test_it_waits_until_the_last_one_has_ended")),
+     "test_red_runs", ("test_a_run_that_is_still_going_is_waited_for", "test_it_waits_until_the_last_one_has_ended",
+                       "test_the_landing_gate_is_required_for_antt_code")),
     # A job that no machine took is red.
     ("scripts/red_runs.py", 'if job["conclusion"] == "cancelled" and not had_a_machine(job) else RED', "if False else RED",
-     "test_red_runs", "test_a_job_without_a_machine_is_named_and_holds_nothing"),
+     "test_red_runs", ("test_a_job_without_a_machine_is_named_and_holds_nothing",
+                       "test_the_landing_gate_is_required_for_antt_code")),
     # A run started by hand that skipped the red job, or found no machine for it, hides it.
     ("scripts/red_runs.py", 'if job["conclusion"] != "skipped" and not (says(job) == NO_MACHINE and job["name"] in last):', "if True:",
-     "test_red_runs", "test_a_job_that_passed_in_a_run_started_by_hand_counts"),
+     "test_red_runs", ("test_a_job_that_passed_in_a_run_started_by_hand_counts",
+                       "test_the_landing_gate_is_required_for_antt_code")),
     # Nobody starts the required check again, and a finished pull request stays red.
     ("scripts/ci_slots.py", "(1 if run[\"conclusion\"] == \"success\" else 0)", "None",
      "test_ci_slots", ("test_trusted_base_is_asked_again_when_the_other_runs_have_ended",
-                       "test_one_pass_of_the_pump_starts_trusted_base_again")),
+                       "test_one_pass_of_the_pump_starts_trusted_base_again",
+                       "test_a_skipped_landing_run_does_not_ask_trusted_base_again")),
     # The landing by hand does not look at the other workflows.
     ("../tools/maintainer/land-pr.sh", ' || ! python3 -B "$red_runs" "$repo" "$head" --wait >&2 ||\n', " ||\n",
      "test_land_pr.Landing", ("test_a_red_run_of_another_workflow_stops_the_landing",

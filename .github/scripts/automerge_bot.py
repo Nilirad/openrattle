@@ -24,6 +24,7 @@ import pr_box
 import review_hold
 import tree_checks
 import trusted_base
+from red_runs import needs_landing
 
 ROOT = G.ROOT
 REPO = os.environ.get("GH_REPO", "")
@@ -532,7 +533,9 @@ def dispatch_main_gates(paths):
     """A merge by GITHUB_TOKEN starts no push runs; start main's gates by hand."""
     wanted = ["antt.yml"]
     if any(p.startswith("antt/") for p in paths):
-        wanted += ["platforms.yml", "landing.yml"]
+        wanted.append("platforms.yml")
+    if needs_landing(paths):
+        wanted.append("landing.yml")
     if any(p.startswith("stack/") for p in paths):
         wanted.append("stack-cloud.yml")
     for wf in wanted:

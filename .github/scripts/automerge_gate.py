@@ -34,7 +34,7 @@ from pathlib import Path
 
 import review_hold
 import trusted_base
-from red_runs import ADVISORY, PASSING, had_a_machine
+from red_runs import ADVISORY, LANDING, PASSING, had_a_machine, needs_landing
 
 ROOT = Path(__file__).resolve().parents[2]
 OWNER_ALONE = "@" + review_hold.OWNER
@@ -585,17 +585,13 @@ def checks_reasons(checks):
     return set()
 
 
-LANDING = "devloop --landing (Linux x86-64)"
-
-
 def untested(files, checks):
     """True when a change to antt code lacks a passed landing gate.
 
-    ci-ok only builds antt and checks std; the tests run in the landing gate, which
-    is advisory (#5). So the bot merges antt code only after that gate passed.
+    ci-ok only builds antt and checks std. The landing gate is required through
+    trusted-base, and this direct check closes the gap before its run appears.
     """
-    code = any(f["path"].startswith("antt/") and not f["path"].startswith("antt/docs/")
-               and not f["path"].endswith(".md") for f in files)
+    code = needs_landing(f["path"] for f in files)
     return code and not any(c.get("name") == LANDING and c.get("app") == "github-actions"
                             and c.get("conclusion") == "success" for c in checks or [])
 

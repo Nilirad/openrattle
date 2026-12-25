@@ -279,6 +279,22 @@ class MainGates(unittest.TestCase):
         self.assertTrue(any("refused" in line for line in logs), logs)
 
 
+class MainGateDispatch(unittest.TestCase):
+    """dispatch_main_gates(): a merge starts landing only when the change needs its gate."""
+
+    def dispatched(self, paths):
+        with mock.patch.object(B, "subprocess") as subprocess:
+            subprocess.run.return_value = mock.Mock(returncode=0)
+            B.dispatch_main_gates(paths)
+            return [call.args[0][3] for call in subprocess.run.call_args_list]
+
+    def test_landing_is_dispatched_only_for_antt_code(self):
+        self.assertEqual(self.dispatched(["antt/crates/a.rs"]), ["antt.yml", "platforms.yml", "landing.yml"])
+        self.assertEqual(self.dispatched(["antt/README.md", "antt/docs/a.rs"]), ["antt.yml", "platforms.yml"])
+        self.assertEqual(self.dispatched([".github/workflows/landing.yml"]), ["antt.yml", "landing.yml"])
+        self.assertEqual(self.dispatched(["stack/a.rs"]), ["antt.yml", "stack-cloud.yml"])
+
+
 class MergesToday(unittest.TestCase):
     """merges_today(): the search answer is read to its last page, so the caps see every merge."""
 
