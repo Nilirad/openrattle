@@ -97,6 +97,14 @@ uncommitted compiler inputs. Update and commit the pin with the source change.
 Run these from the checkout:
 
 ```sh
+nix run .#check -- --before-ci
+```
+
+This runs `tools/check.py` inside a pinned FHS environment that supplies
+`/bin/bash`, Python, Node.js and `actionlint`. Omit `--before-ci` to run the
+full check; that still includes the long AnTT and stack jobs.
+
+```sh
 nix run .#sync-compiler
 ```
 

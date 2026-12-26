@@ -59,6 +59,41 @@
         runScript = "bash";
       };
 
+      # The repository checks use test fixtures with #!/bin/bash. Node runs the
+      # site tests, and actionlint checks the workflow files. Keep this FHS
+      # environment separate so the bootstrap environment stays unchanged.
+      checkTools = pkgs.buildFHSEnv {
+        name = "rattle-check-tools";
+        targetPkgs = ps: with ps; [
+          rust
+          python3
+          nodejs
+          actionlint
+          gcc
+          gnumake
+          pkg-config
+          git
+          cacert
+          zlib
+          openssl
+          libxml2
+          ncurses
+          coreutils
+          gnugrep
+          findutils
+          gnused
+          gawk
+          diffutils
+          which
+        ];
+        profile = ''
+          export SSL_CERT_FILE=/etc/ssl/certs/ca-bundle.crt
+          export NIX_SSL_CERT_FILE="$SSL_CERT_FILE"
+          export LC_ALL=C
+        '';
+        runScript = "bash";
+      };
+
       # These wrappers run in the caller's checkout so that build output stays
       # in the working tree. Inside the FHS environment they use its bash.
       bootstrap = pkgs.writeShellScriptBin "rattle-bootstrap" ''
@@ -107,6 +142,20 @@
 
       shell = pkgs.writeShellScriptBin "rattle-shell" ''
         exec ${tools}/bin/rattle-tools -c 'exec bash'
+      '';
+
+      # Run the repository checks in the FHS environment.
+      check = pkgs.writeShellScriptBin "rattle-check" ''
+        root="$(${pkgs.git}/bin/git rev-parse --show-toplevel 2>/dev/null || pwd)"
+        if [ ! -f "$root/tools/check.py" ]; then
+          echo "error: run this from inside the Open Rattle checkout" >&2
+          exit 2
+        fi
+        exec ${checkTools}/bin/rattle-check-tools -c '
+          cd "$1" || exit
+          shift
+          exec python3 tools/check.py "$@"
+        ' check "$root" "$@"
       '';
 
       # A source tree for projects that prove programs against this checkout.
@@ -214,6 +263,8 @@
         rattle = rattlePackage;
         cargo-rattle = cargoRattlePackage;
         rattle-tools = tools;
+        rattle-check-tools = checkTools;
+        rattle-check = check;
         rattle-toolchain-source = rattleProofSource;
         rattle-project-cli = projectCli;
       };
@@ -223,6 +274,7 @@
         hello = app "${hello}/bin/rattle-hello";
         rattle = app "${rattle}/bin/rattle";
         shell = app "${shell}/bin/rattle-shell";
+        check = app "${check}/bin/rattle-check";
         sync-compiler = app "${syncCompiler}/bin/rattle-sync-compiler";
         package-compiler = app "${packageCompiler}/bin/rattle-package-compiler";
         proof = app "${proof}/bin/rattle-proof";
