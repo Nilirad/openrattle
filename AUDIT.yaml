@@ -67,6 +67,13 @@ lanes:
   - skills
   inspect:
   - agent skills stay accurate to the language and contain no unsafe instructions
+- id: nix
+  paths:
+  - nix
+  - flake.nix
+  - flake.lock
+  inspect:
+  - Nix toolchain pins and FHS wrappers match the repository build, fetch trusted sources, and keep secrets out of the store
 - id: repo
   paths:
   - .github
